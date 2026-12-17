@@ -1,0 +1,39 @@
+Big Chicken Drone (大鸡无人机)
+Copyright (C) 2026 YJXHL
+
+SPDX-License-Identifier: GPL-3.0-only
+
+This mod's original source code, models, textures, language files and other
+assets are free software: you can redistribute them and/or modify them under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License only.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+
+The full text of GNU GPL version 3 (29 June 2007) is in LICENSE-GPLv3.txt in
+the same directory, and is also embedded in the mod jar under
+META-INF/licenses/LICENSE-GPLv3.txt.
+
+---------------------------------------------------------------------------
+Third-party notices (do NOT change the license of this mod)
+---------------------------------------------------------------------------
+
+This project is built with the Minecraft Forge MDK. The Forge MDK ships its own
+license/notice file (LGPL 2.1 for Minecraft Forge / Forge Mod Loader, MCP data
+terms, Apache Maven ComparableVersion, javaxdelta BSD notice, Monocraft font
+notice, and the Forge "Sharing" grants). Those notices apply to the Forge MDK
+files they cover, not to Big Chicken Drone's own code and assets, which remain
+GPL-3.0-only as stated above. The verbatim Forge MDK notice is kept in
+LICENSE-FORGE-MDK.txt in the source distribution.
+
+Minecraft is a trademark of Mojang Synergies AB. This mod is not affiliated
+with or endorsed by Mojang, Microsoft or DJI. "DJI", "Mini", "Air", "Mavic",
+"O4" and related marks are trademarks of SZ DJI Technology Co., Ltd.; the
+drone models and UI in this mod are original approximations inspired by
+publicly available product information, not official DJI assets or software.
