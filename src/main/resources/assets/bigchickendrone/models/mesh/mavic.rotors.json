@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "model": "mavic",
+  "units": "Blender display units",
+  "forward": "-Z",
+  "up": "Y",
+  "rotors": [
+    {
+      "name": "front_left",
+      "center": [
+        -1.17,
+        0.715,
+        0.9
+      ],
+      "radius": 0.59,
+      "direction": 1
+    },
+    {
+      "name": "front_right",
+      "center": [
+        1.17,
+        0.715,
+        0.9
+      ],
+      "radius": 0.59,
+      "direction": -1
+    },
+    {
+      "name": "rear_left",
+      "center": [
+        -1.17,
+        0.725,
+        -0.99
+      ],
+      "radius": 0.59,
+      "direction": 1
+    },
+    {
+      "name": "rear_right",
+      "center": [
+        1.17,
+        0.725,
+        -0.99
+      ],
+      "radius": 0.59,
+      "direction": -1
+    }
+  ]
+}
