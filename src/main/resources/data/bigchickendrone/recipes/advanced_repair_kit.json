@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DED",
+    "EKE",
+    "DED"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "K": {
+      "item": "bigchickendrone:drone_repair_kit"
+    }
+  },
+  "result": {
+    "item": "bigchickendrone:advanced_repair_kit"
+  },
+  "show_notification": true
+}

@@ -1,0 +1,387 @@
+package com.example.examplemod.tests;
+
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.ModEntities;
+import com.example.examplemod.entity.AbstractDroneEntity;
+import com.example.examplemod.entity.AirSeriesDrone;
+import com.example.examplemod.entity.DroneChunkLoader;
+import com.example.examplemod.entity.FlightAutomation;
+import com.example.examplemod.entity.GimbalLimits;
+import com.example.examplemod.entity.RadioLink;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+/** Real-world APAS tests run with gradlew runGameTestServer, not mocked collision checks. */
+@GameTestHolder(ExampleMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class DroneGameTests {
+    private static final String TEMPLATE = "empty";
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 160)
+    public static void apas_clear_path(GameTestHelper helper) {
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 6);
+        helper.runAtTickTime(75, () -> {
+            helper.assertTrue(relZ(helper, drone) > 5, "Drone did not fly through the clear corridor");
+            helper.assertTrue(!drone.isCrashed(), "Drone crashed on a clear path");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 180)
+    public static void apas_bypasses_wall(GameTestHelper helper) {
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 1; y <= 5; y++) helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE.defaultBlockState());
+        }
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 7);
+        helper.runAtTickTime(150, () -> {
+            helper.assertTrue(relZ(helper, drone) > 5, "APAS did not route around the wall");
+            helper.assertTrue(!drone.isCrashed(), "APAS hit the wall instead of routing around it");
+            helper.assertTrue(drone.getDamageLevel() < 10, "Bypass caused unnecessary collision damage");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 180)
+    public static void mini_apas_bypasses_wall(GameTestHelper helper) {
+        testWallBypass(helper, helper.spawn(ModEntities.MINI_DRONE.get(), 5, 2, 1));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 180)
+    public static void mavic_apas_bypasses_wall(GameTestHelper helper) {
+        testWallBypass(helper, helper.spawn(ModEntities.MAVIC_DRONE.get(), 5, 2, 1));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 80)
+    public static void state_round_trip_preserves_identity(GameTestHelper helper) {
+        AbstractDroneEntity original = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        original.chargeBattery(-37);
+        original.setDamageLevel(20);
+        ItemStack recovered = original.getDroneItemStack();
+        AbstractDroneEntity restored = helper.spawn(ModEntities.AIR_DRONE.get(), 7, 2, 1);
+        restored.restoreStateFromStack(recovered.getTag());
+        helper.assertTrue(restored.getUUID().equals(original.getUUID()), "Drone UUID was not preserved");
+        helper.assertTrue(restored.getBatteryLevel() == 63, "Battery was not preserved");
+        helper.assertTrue(restored.getDamageLevel() == 20, "Damage was not preserved");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60)
+    public static void o4_ranges_match_series(GameTestHelper helper) {
+        AbstractDroneEntity mini = helper.spawn(ModEntities.MINI_DRONE.get(), 3, 2, 1);
+        AbstractDroneEntity air = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        AbstractDroneEntity mavic = helper.spawn(ModEntities.MAVIC_DRONE.get(), 7, 2, 1);
+        helper.assertTrue(mini.getControlRange() == 640, "Mini O4 range must be 640 blocks");
+        helper.assertTrue(air.getControlRange() == 640, "Air O4 range must be 640 blocks");
+        helper.assertTrue(mavic.getControlRange() == 960, "Mavic O4+ range must be 960 blocks");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60)
+    public static void gimbal_envelope_is_finite(GameTestHelper helper) {
+        for (AbstractDroneEntity.DroneSeries series : AbstractDroneEntity.DroneSeries.values()) {
+            GimbalLimits limits = GimbalLimits.forSeries(series);
+            helper.assertTrue(limits.clampPitch(-1000) == limits.minPitch(), series + " pitch lower limit");
+            helper.assertTrue(limits.clampPitch(1000) == limits.maxPitch(), series + " pitch upper limit");
+            helper.assertTrue(limits.clampYaw(-1000) == limits.minYaw(), series + " yaw lower limit");
+            helper.assertTrue(limits.clampYaw(1000) == limits.maxYaw(), series + " yaw upper limit");
+        }
+        helper.assertTrue(GimbalLimits.forSeries(AbstractDroneEntity.DroneSeries.SPARROW_MINI).maxPitch() == 55,
+                "Mini controllable pitch must end at +55 degrees");
+        helper.assertTrue(GimbalLimits.forSeries(AbstractDroneEntity.DroneSeries.KESTREL_AIR).maxPitch() == 60,
+                "Air controllable pitch must end at +60 degrees");
+        helper.assertTrue(GimbalLimits.forSeries(AbstractDroneEntity.DroneSeries.EAGLE_MAVIC).maxPitch() == 70,
+                "Mavic controllable pitch must end at +70 degrees");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60)
+    public static void flight_acquires_and_releases_chunk_ticket(GameTestHelper helper) {
+        AbstractDroneEntity drone = helper.spawn(ModEntities.MAVIC_DRONE.get(), 5, 2, 1);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 2);
+        helper.runAtTickTime(12, () -> {
+            helper.assertTrue(drone.chunkTicketRadius() == Math.max(2, DroneChunkLoader.baseRadius(drone)),
+                    "Flying drone must hold an entity-ticking chunk ticket");
+            helper.assertTrue(helper.getLevel().hasChunkAt(drone.blockPosition()),
+                    "Drone chunk was not loaded");
+            drone.stopFlying();
+            drone.setCrashed(true);
+            helper.assertTrue(drone.chunkTicketRadius() == -1,
+                    "Stopping or crashing must release the non-persistent chunk ticket");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60)
+    public static void drones_do_not_use_mob_distance_despawn(GameTestHelper helper) {
+        AbstractDroneEntity drone = helper.spawn(ModEntities.MAVIC_DRONE.get(), 5, 2, 1);
+        helper.assertTrue(!drone.removeWhenFarAway(650.0 * 650.0),
+                "Drone must not be discarded by Mob's 128-block distance rule");
+        drone.checkDespawn();
+        helper.assertTrue(!drone.isRemoved(), "Drone was removed by vanilla mob despawn");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 120)
+    public static void collision_with_apas_off_damages_drone(GameTestHelper helper) {
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 1; y <= 5; y++) helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE.defaultBlockState());
+        }
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        drone.setApasMode(AbstractDroneEntity.ApasMode.OFF);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 7);
+        helper.runAtTickTime(70, () -> {
+            helper.assertTrue(drone.getZ() < helper.absolutePos(new BlockPos(5, 2, 4)).getZ(), "Drone passed through a solid wall instead of colliding");
+            helper.assertTrue(drone.getDamageLevel() > 0 || drone.isCrashed(), "Collision with APAS off did not damage the drone");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void apas_brake_mode_stops_before_wall(GameTestHelper helper) {
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 1; y <= 5; y++) helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE.defaultBlockState());
+        }
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        drone.setApasMode(AbstractDroneEntity.ApasMode.BRAKE);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 7);
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(drone.getZ() < helper.absolutePos(new BlockPos(5, 2, 4)).getZ(), "Brake mode allowed the drone to touch the wall");
+            helper.assertTrue(drone.getAvoidanceState() == 2 || drone.getDeltaMovement().length() < 0.01, "Brake mode did not stop the drone");
+            helper.assertTrue(drone.getDamageLevel() == 0, "Brake mode should avoid contact damage");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void water_entry_crashes_drone(GameTestHelper helper) {
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 1; y <= 4; y++) {
+                for (int z = 3; z <= 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        drone.setApasMode(AbstractDroneEntity.ApasMode.OFF);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 8);
+        helper.runAtTickTime(70, () -> {
+            helper.assertTrue(drone.isCrashed(), "Drone entered water without being destroyed");
+            helper.assertTrue(drone.getDamageLevel() >= 100 || !drone.hasActiveFlight(), "Water contact must end flight");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void flight_modes_scale_speed_and_cycle(GameTestHelper helper) {
+        AbstractDroneEntity drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        helper.assertTrue(AbstractDroneEntity.FlightMode.CINE.speedMultiplier() < AbstractDroneEntity.FlightMode.NORMAL.speedMultiplier(),
+                "Cine mode must be slower than Normal");
+        helper.assertTrue(AbstractDroneEntity.FlightMode.NORMAL.speedMultiplier() < AbstractDroneEntity.FlightMode.SPORT.speedMultiplier(),
+                "Sport mode must be faster than Normal");
+        helper.assertTrue(AbstractDroneEntity.FlightMode.CINE.speedMultiplier() == 0.5f, "Cine multiplier");
+        helper.assertTrue(AbstractDroneEntity.FlightMode.SPORT.speedMultiplier() == 1.4f, "Sport multiplier");
+        drone.setFlightMode(AbstractDroneEntity.FlightMode.NORMAL);
+        helper.assertTrue(drone.cycleFlightMode() == AbstractDroneEntity.FlightMode.SPORT, "Cycle Normal -> Sport");
+        helper.assertTrue(drone.cycleFlightMode() == AbstractDroneEntity.FlightMode.CINE, "Cycle Sport -> Cine");
+        helper.assertTrue(drone.cycleFlightMode() == AbstractDroneEntity.FlightMode.NORMAL, "Cycle Cine -> Normal");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void flight_mode_and_apas_persist_in_item(GameTestHelper helper) {
+        AbstractDroneEntity original = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 1);
+        original.setFlightMode(AbstractDroneEntity.FlightMode.SPORT);
+        original.setApasMode(AbstractDroneEntity.ApasMode.BRAKE);
+        ItemStack recovered = original.getDroneItemStack();
+        AbstractDroneEntity restored = helper.spawn(ModEntities.AIR_DRONE.get(), 7, 2, 1);
+        restored.restoreStateFromStack(recovered.getTag());
+        helper.assertTrue(restored.getFlightMode() == AbstractDroneEntity.FlightMode.SPORT, "Flight mode was not preserved");
+        helper.assertTrue(restored.getApasMode() == AbstractDroneEntity.ApasMode.BRAKE, "APAS mode was not preserved");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void radio_link_static_model_responds_to_distance_occlusion_and_band(GameTestHelper helper) {
+        RadioLink.LandingHint near = RadioLink.sampleStatic(RadioLink.BAND_24, 0.1, 0, 0, 0);
+        RadioLink.LandingHint far = RadioLink.sampleStatic(RadioLink.BAND_24, 0.8, 0, 0, 0);
+        helper.assertTrue(near.quality() > far.quality(), "Signal must decay with distance");
+        RadioLink.LandingHint blocked = RadioLink.sampleStatic(RadioLink.BAND_24, 0.1, 8, 0, 0);
+        helper.assertTrue(blocked.quality() < near.quality(), "Solid occlusion must attenuate the link");
+        helper.assertTrue(blocked.occlusion() > 0, "Occlusion metric must be positive");
+        RadioLink.LandingHint clear24 = RadioLink.sampleStatic(RadioLink.BAND_24, 0.1, 0, 0, 0);
+        RadioLink.LandingHint clear58 = RadioLink.sampleStatic(RadioLink.BAND_58, 0.1, 0, 0, 0);
+        helper.assertTrue(clear58.quality() > clear24.quality(), "5.8 GHz should win in clear close-range line of sight");
+        RadioLink.LandingHint wet24 = RadioLink.sampleStatic(RadioLink.BAND_24, 0.1, 0, 6, 0);
+        RadioLink.LandingHint wet58 = RadioLink.sampleStatic(RadioLink.BAND_58, 0.1, 0, 6, 0);
+        helper.assertTrue(wet24.quality() < clear24.quality() && wet58.quality() < clear58.quality(), "Water must attenuate both bands");
+        RadioLink.LandingHint solid58 = RadioLink.sampleStatic(RadioLink.BAND_58, 0.1, 8, 0, 0);
+        helper.assertTrue(solid58.quality() < blocked.quality(), "Lower band should penetrate solid obstacles better than 5.8 GHz");
+        RadioLink.LandingHint jammed = RadioLink.sampleStatic(RadioLink.BAND_24, 0.1, 0, 0, 0.6);
+        helper.assertTrue(jammed.quality() < near.quality(), "Interference must reduce link quality");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void landing_evaluation_detects_safe_water_and_uneven(GameTestHelper helper) {
+        for (int x = 1; x <= 7; x++) {
+            for (int z = 1; z <= 7; z++) helper.setBlock(new BlockPos(x, 6, z), Blocks.STONE.defaultBlockState());
+        }
+        BlockPos center = helper.absolutePos(new BlockPos(4, 6, 4));
+        double fromY = center.getY() + 4.0;
+        FlightAutomation.LandingInfo safe = FlightAutomation.evaluateLanding(helper.getLevel(), center.getX() + 0.5, center.getZ() + 0.5, fromY, 8);
+        helper.assertTrue(safe.protection() == AbstractDroneEntity.LandingProtection.NONE, "Flat stone platform should be safe to land");
+        helper.assertTrue(Math.abs(safe.surfaceY() - (center.getY() + 1.0)) < 0.01, "Surface height mismatch");
+
+        helper.setBlock(new BlockPos(4, 6, 4), Blocks.WATER.defaultBlockState());
+        FlightAutomation.LandingInfo water = FlightAutomation.evaluateLanding(helper.getLevel(), center.getX() + 0.5, center.getZ() + 0.5, fromY, 8);
+        helper.assertTrue(water.protection() == AbstractDroneEntity.LandingProtection.WATER, "Water below must trigger landing protection");
+
+        helper.setBlock(new BlockPos(4, 6, 4), Blocks.STONE.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 6, 4), Blocks.STONE.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 7, 4), Blocks.STONE.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 8, 4), Blocks.STONE.defaultBlockState());
+        FlightAutomation.LandingInfo uneven = FlightAutomation.evaluateLanding(helper.getLevel(), center.getX() + 0.5, center.getZ() + 0.5, fromY, 8);
+        helper.assertTrue(uneven.protection() == AbstractDroneEntity.LandingProtection.UNEVEN, "Steep height difference must trigger uneven protection");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 140)
+    public static void user_rth_ascends_and_can_be_cancelled(GameTestHelper helper) {
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 5);
+        drone.setHomePos(helper.absolutePos(new BlockPos(5, 2, 5)));
+        helper.runAtTickTime(2, () -> {
+            helper.assertTrue(drone.startReturnHome(AbstractDroneEntity.RthReason.USER, null), "RTH failed to start");
+            helper.assertTrue(drone.isReturningHome(), "Drone is not returning home");
+            helper.assertTrue(drone.getRthReason() == AbstractDroneEntity.RthReason.USER, "Wrong RTH reason");
+            helper.assertTrue(drone.getRthPhase() == AbstractDroneEntity.RthPhase.ASCEND, "RTH must start by ascending");
+        });
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(drone.getY() > helper.absolutePos(BlockPos.ZERO).getY() + 4.0, "RTH did not climb toward clearance altitude");
+            drone.returnHome();
+            helper.assertTrue(!drone.isReturningHome(), "User RTH should cancel on a second return-home command");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 360)
+    public static void rth_holds_hover_over_water(GameTestHelper helper) {
+        for (int x = 3; x <= 7; x++) {
+            for (int z = 3; z <= 7; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.WATER.defaultBlockState());
+        }
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 10, 5);
+        drone.setHomePos(helper.absolutePos(new BlockPos(5, 1, 5)));
+        helper.runAtTickTime(2, () -> helper.assertTrue(
+                drone.startReturnHome(AbstractDroneEntity.RthReason.LOW_BATTERY, null), "RTH failed to start"));
+        helper.runAtTickTime(300, () -> {
+            ExampleMod.LOGGER.info("RTH over water at {} phase {} protection {} crashed {}",
+                    drone.position(), drone.getRthPhase(), drone.getLandingProtection(), drone.isCrashed());
+            helper.assertTrue(drone.getLandingProtection() == AbstractDroneEntity.LandingProtection.WATER,
+                    "Water landing protection was not detected");
+            helper.assertTrue(drone.getRthPhase() == AbstractDroneEntity.RthPhase.LANDING_HOLD,
+                    "Drone should hover waiting for the pilot over water");
+            helper.assertTrue(drone.getY() > helper.absolutePos(new BlockPos(5, 3, 5)).getY() && !drone.isCrashed(), "Drone must not descend into water");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60)
+    public static void battery_forecast_tracks_endurance_and_dji_tiers(GameTestHelper helper) {
+        for (int x = 2; x <= 8; x++) {
+            for (int z = 2; z <= 8; z++) helper.setBlock(new BlockPos(x, 6, z), Blocks.STONE.defaultBlockState());
+        }
+        AbstractDroneEntity drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 8, 5);
+        drone.setHomePos(helper.absolutePos(new BlockPos(5, 7, 5)));
+        drone.setBatteryLevel(80);
+        helper.runAtTickTime(3, () -> {
+            int remaining = drone.getPredictedFlightSeconds();
+            helper.assertTrue(drone.getFlightTime() == 1800, "Air endurance seconds");
+            helper.assertTrue(remaining > 1300 && remaining <= 1440,
+                    "Remaining flight time must follow battery percentage, got " + remaining);
+            helper.assertTrue(drone.getRthNeedSeconds() > drone.getLandNeedSeconds(),
+                    "Returning home must need more energy than landing in place");
+            helper.assertTrue(drone.getRthNeedSeconds() > 0 && drone.getLandNeedSeconds() > 0,
+                    "Forecast budgets must be positive");
+            helper.assertTrue(drone.getBatteryTier() == AbstractDroneEntity.BatteryTier.GREEN,
+                    "80% near home should be green");
+
+            int nearRthNeed = drone.getRthNeedSeconds();
+            drone.setHomePos(drone.blockPosition().offset(120, 0, 0));
+            helper.assertTrue(drone.getRthNeedSeconds() > nearRthNeed + 20,
+                    "A distant home point must increase the return budget");
+            helper.assertTrue(drone.getBatteryTier() == AbstractDroneEntity.BatteryTier.GREEN,
+                    "80% is still green even with a distant home point");
+
+            drone.setBatteryLevel(20);
+            helper.assertTrue(drone.getPredictedFlightSeconds() == 360, "20% of 1800s must predict 360s");
+            helper.assertTrue(drone.getBatteryTier() == AbstractDroneEntity.BatteryTier.YELLOW,
+                    "20% is the return-only warning tier");
+
+            drone.setBatteryLevel(2);
+            helper.assertTrue(drone.getBatteryTier() == AbstractDroneEntity.BatteryTier.RED,
+                    "2% is only enough to land");
+
+            drone.setHomePos(helper.absolutePos(new BlockPos(5, 7, 5)));
+            drone.setBatteryLevel(80);
+            drone.setFlightMode(AbstractDroneEntity.FlightMode.SPORT);
+            helper.assertTrue(drone.getPredictedFlightSeconds() < 900,
+                    "Sport mode doubles drain and must shorten predicted endurance");
+            drone.setFlightMode(AbstractDroneEntity.FlightMode.NORMAL);
+            helper.assertTrue(drone.getPredictedFlightSeconds() > 1300,
+                    "Returning to Normal mode restores normal endurance prediction");
+            helper.succeed();
+        });
+    }
+
+    private static int relZ(GameTestHelper helper, AbstractDroneEntity drone) {
+        return drone.blockPosition().getZ() - helper.absolutePos(BlockPos.ZERO).getZ();
+    }
+
+    private static void testWallBypass(GameTestHelper helper, AbstractDroneEntity drone) {
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 1; y <= 5; y++) helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE.defaultBlockState());
+        }
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 7);
+        helper.runAtTickTime(150, () -> {
+            ExampleMod.LOGGER.info("APAS {} finished at {}, relZ {}, state {}, damage {}",
+                    drone.getSeries(), drone.position(), relZ(helper, drone), drone.getAvoidanceState(), drone.getDamageLevel());
+            helper.assertTrue(relZ(helper, drone) > 5, "APAS did not route this series around the wall");
+            helper.assertTrue(!drone.isCrashed(), "Drone crashed while bypassing the wall");
+            helper.assertTrue(drone.getDamageLevel() < 10, "Bypass caused unnecessary collision damage");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 150)
+    public static void apas_brakes_when_boxed_in(GameTestHelper helper) {
+        for (int x = 2; x <= 8; x++) {
+            for (int z = 1; z <= 8; z++) {
+                helper.setBlock(new BlockPos(x, 3, z), Blocks.STONE.defaultBlockState());
+            }
+            for (int y = 1; y <= 2; y++) {
+                helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE.defaultBlockState());
+                helper.setBlock(new BlockPos(x, y, 6), Blocks.STONE.defaultBlockState());
+            }
+        }
+        for (int z = 1; z <= 6; z++) {
+            for (int y = 1; y <= 2; y++) {
+                helper.setBlock(new BlockPos(4, y, z), Blocks.STONE.defaultBlockState());
+                helper.setBlock(new BlockPos(6, y, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+        AirSeriesDrone drone = helper.spawn(ModEntities.AIR_DRONE.get(), 5, 2, 2);
+        drone.setFlightTarget(drone.getX(), drone.getY(), drone.getZ() + 6);
+        helper.runAtTickTime(70, () -> {
+            ExampleMod.LOGGER.info("Enclosed APAS finished at {}, state {}, damage {}, returning {}",
+                    drone.position(), drone.getAvoidanceState(), drone.getDamageLevel(), drone.isReturningHome());
+            helper.assertTrue(relZ(helper, drone) < 2.7, "Drone penetrated a sealed obstacle");
+            helper.assertTrue(drone.getAvoidanceState() == 2, "APAS did not enter braking state");
+            helper.assertTrue(drone.getDamageLevel() == 0, "Braking should prevent collision damage");
+            helper.succeed();
+        });
+    }
+}
