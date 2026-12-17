@@ -2,7 +2,7 @@
 
 **版本 2.7.1-261217｜Minecraft Java Edition 1.20.1｜Forge 47.x｜Java 17**
 
-> 下载：在 GitHub 仓库的 **Releases** 页面获取 `BigChickenDrone-2.7.1-261217-1.20.1.jar`、源码包与 `SHA256SUMS.txt`。普通玩家只需要 JAR；仓库源码不提交构建产物与日志。
+> 下载：在 GitHub 仓库的 **Releases** 页面获取 `BigChickenDrone-2.7.1-261217-1.20.1.jar`。源码由页面底部的 GitHub 自动生成压缩包提供，文档见仓库。普通玩家只需要 JAR；仓库源码不提交构建产物与日志。
 
 除 Forge 外不需要其他前置模组。开发环境使用 Forge 47.4.0；用户崩溃日志中的 Forge 47.4.26 属于本版本目标环境。
 
