@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "model": "air",
+  "units": "Blender display units",
+  "forward": "-Z",
+  "up": "Y",
+  "rotors": [
+    {
+      "name": "front_left",
+      "center": [
+        -1.055,
+        0.605,
+        0.82
+      ],
+      "radius": 0.535,
+      "direction": 1
+    },
+    {
+      "name": "front_right",
+      "center": [
+        1.055,
+        0.605,
+        0.82
+      ],
+      "radius": 0.535,
+      "direction": -1
+    },
+    {
+      "name": "rear_left",
+      "center": [
+        -1.055,
+        0.615,
+        -0.86
+      ],
+      "radius": 0.535,
+      "direction": 1
+    },
+    {
+      "name": "rear_right",
+      "center": [
+        1.055,
+        0.615,
+        -0.86
+      ],
+      "radius": 0.535,
+      "direction": -1
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GDG",
+    "DBD",
+    "GDG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "B": {
+      "item": "bigchickendrone:drone_battery"
+    }
+  },
+  "result": {
+    "item": "bigchickendrone:advanced_battery"
+  },
+  "show_notification": true
+}

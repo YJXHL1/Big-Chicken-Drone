@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CDC",
+    "RMR",
+    "CBC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "M": {
+      "item": "bigchickendrone:mini_drone_item"
+    },
+    "B": {
+      "item": "bigchickendrone:drone_battery"
+    }
+  },
+  "result": {
+    "item": "bigchickendrone:air_drone_item"
+  },
+  "show_notification": true
+}

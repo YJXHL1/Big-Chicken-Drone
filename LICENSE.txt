@@ -1,0 +1,68 @@
+Big Chicken Drone (大鸡无人机)
+Copyright (C) 2026 YJXHL
+
+SPDX-License-Identifier: GPL-3.0-only
+
+This mod's original source code, models, textures, language files and other
+assets are free software: you can redistribute them and/or modify them under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License only.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+
+The full text of GNU GPL version 3 (29 June 2007) is in LICENSE-GPLv3.txt in
+the same directory, and is also embedded in the mod jar under
+META-INF/licenses/LICENSE-GPLv3.txt.
+
+---------------------------------------------------------------------------
+License scope
+---------------------------------------------------------------------------
+
+The GPL-3.0-only license above covers every original work in the current
+source distribution:
+
+  * all Java source files under src/main/java/ (each carries an
+    SPDX-License-Identifier: GPL-3.0-only header);
+  * all original Python tooling under tools/ (each carries the same SPDX
+    header);
+  * the Blender models, OBJ meshes, textures, language files, shaders, JSON
+    data and other assets under src/main/resources/ and assets/blender/.
+
+Earlier source packages from before 2.3.0 were released under a non-GPL
+license. They are NOT included in this repository or in any current release
+archive, and they are not relicensed by this file. Only source packages from
+2.3.0 onward are distributed under GPL-3.0-only.
+
+---------------------------------------------------------------------------
+Third-party notices (do NOT change the license of this mod)
+---------------------------------------------------------------------------
+
+This project is built with the Minecraft Forge MDK. The Forge MDK ships its own
+license/notice file (LGPL 2.1 for Minecraft Forge / Forge Mod Loader, MCP data
+terms, Apache Maven ComparableVersion, javaxdelta BSD notice, Monocraft font
+notice, and the Forge "Sharing" grants). Those notices apply to the Forge MDK
+files they cover (build.gradle, settings.gradle, the Gradle wrapper scripts and
+related build boilerplate), not to Big Chicken Drone's own code and assets,
+which remain GPL-3.0-only as stated above. The verbatim Forge MDK notice is
+kept in LICENSE-FORGE-MDK.txt in the source distribution.
+
+The Gradle wrapper (gradlew, gradlew.bat, gradle/wrapper/) is part of Gradle
+and is licensed under the Apache License 2.0 by Gradle, Inc. It is build
+tooling only, is compatible with GPL-3.0-only, and is not part of the mod's
+original source.
+
+No Minecraft, Mojang or Minecraft Forge source code is included in the source
+distribution or repository; decompiled Minecraft/Forge API reference files used
+during development were removed before packaging and are not redistributed.
+
+Minecraft is a trademark of Mojang Synergies AB. This mod is not affiliated
+with or endorsed by Mojang, Microsoft or DJI. "DJI", "Mini", "Air", "Mavic",
+"O4" and related marks are trademarks of SZ DJI Technology Co., Ltd.; the
+drone models and UI in this mod are original approximations inspired by
+publicly available product information, not official DJI assets or software.

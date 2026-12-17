@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bigchickendrone:item/advanced_repair_kit"
+  }
+}

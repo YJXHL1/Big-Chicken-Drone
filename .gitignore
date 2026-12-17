@@ -1,0 +1,46 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+run-data
+
+# Python
+__pycache__/
+*.pyc
+
+# local logs and scratch dumps (never part of the repository)
+*.log
+/*.txt
+!/LICENSE*.txt
+!/CREDITS.txt
+!/changelog.txt
+
+# release artifacts are published as GitHub Releases, not committed to git
+/release/
+/github-release/
+/assets/blender/*.blend1
+/assets/blender/*.blend2
+
+# third-party reference dumps (never publish; kept outside the repository)
+/tools/reference/
+
+# Files from Forge MDK
+forge*changelog.txt
