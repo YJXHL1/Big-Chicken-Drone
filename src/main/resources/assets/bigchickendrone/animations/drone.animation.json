@@ -1,0 +1,129 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.drone.fly": {
+      "loop": true,
+      "animation_length": 1.0,
+      "bones": {
+        "propeller_front_left": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": 360.0
+              }
+            ]
+          }
+        },
+        "propeller_front_right": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": -360.0
+              }
+            ]
+          }
+        },
+        "propeller_back_left": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": 360.0
+              }
+            ]
+          }
+        },
+        "propeller_back_right": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": -360.0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "animation.drone.idle": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "propeller_front_left": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 2.0,
+                "value": 180.0
+              }
+            ]
+          }
+        },
+        "propeller_front_right": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 2.0,
+                "value": -180.0
+              }
+            ]
+          }
+        },
+        "propeller_back_left": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 2.0,
+                "value": 180.0
+              }
+            ]
+          }
+        },
+        "propeller_back_right": {
+          "rotation": {
+            "x": [
+              {
+                "time": 0.0,
+                "value": 0.0
+              },
+              {
+                "time": 2.0,
+                "value": -180.0
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

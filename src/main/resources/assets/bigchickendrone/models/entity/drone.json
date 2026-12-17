@@ -1,0 +1,47 @@
+{
+  "textures": {
+    "0": "bigchickendrone:entity/drone",
+    "particle": "bigchickendrone:entity/drone"
+  },
+  "elements": [
+    {
+      "name": "body",
+      "from": [ -4, 0, -4 ],
+      "to": [ 4, 2, 4 ],
+      "faces": {
+        "north": { "uv": [ 0, 0, 8, 2 ], "texture": "#0" },
+        "east": { "uv": [ 8, 0, 16, 2 ], "texture": "#0" },
+        "south": { "uv": [ 16, 0, 24, 2 ], "texture": "#0" },
+        "west": { "uv": [ 24, 0, 32, 2 ], "texture": "#0" },
+        "up": { "uv": [ 32, 0, 40, 8 ], "texture": "#0" },
+        "down": { "uv": [ 40, 0, 48, 8 ], "texture": "#0" }
+      }
+    },
+    {
+      "name": "arm1",
+      "from": [ -6, 1, -1 ],
+      "to": [ -4, 1.5, 1 ],
+      "faces": {
+        "north": { "uv": [ 0, 10, 2, 10.5 ], "texture": "#0" },
+        "east": { "uv": [ 2, 10, 4, 10.5 ], "texture": "#0" },
+        "south": { "uv": [ 4, 10, 6, 10.5 ], "texture": "#0" },
+        "west": { "uv": [ 6, 10, 8, 10.5 ], "texture": "#0" },
+        "up": { "uv": [ 8, 10, 10, 11 ], "texture": "#0" },
+        "down": { "uv": [ 10, 10, 12, 11 ], "texture": "#0" }
+      }
+    },
+    {
+      "name": "arm2",
+      "from": [ 4, 1, -1 ],
+      "to": [ 6, 1.5, 1 ],
+      "faces": {
+        "north": { "uv": [ 0, 12, 2, 12.5 ], "texture": "#0" },
+        "east": { "uv": [ 2, 12, 4, 12.5 ], "texture": "#0" },
+        "south": { "uv": [ 4, 12, 6, 12.5 ], "texture": "#0" },
+        "west": { "uv": [ 6, 12, 8, 12.5 ], "texture": "#0" },
+        "up": { "uv": [ 8, 12, 10, 13 ], "texture": "#0" },
+        "down": { "uv": [ 10, 12, 12, 13 ], "texture": "#0" }
+      }
+    }
+  ]
+}
